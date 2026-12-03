@@ -8,6 +8,10 @@ const emptyOwnAgendas = document.getElementById('empty-own-agendas');
 const emptySharedAgendas = document.getElementById('empty-shared-agendas');
 const errorBox = document.getElementById('error');
 const createBtn = document.getElementById('create-btn');
+const calendarSection = document.getElementById('calendar');
+const viewSwitch = document.getElementById('view-switch');
+const prevBtn = document.getElementById('prev-week');
+const nextBtn = document.getElementById('next-week');
 const weekLabel = document.getElementById('week-label');
 const miniLabel = document.getElementById('mini-label');
 const miniGrid = document.getElementById('mini-grid');
@@ -87,7 +91,27 @@ const searchEmpty = document.getElementById('search-empty');
 
 const HOUR_HEIGHT = 48;
 
+// Vues disponibles : nombre de jours affichés et textes d'accessibilité.
+const VIEWS = {
+    day: {
+        days: 1,
+        label: 'Jour',
+        previous: 'Jour précédent',
+        next: 'Jour suivant'
+    },
+    week: {
+        days: 7,
+        label: 'Semaine',
+        previous: 'Semaine précédente',
+        next: 'Semaine suivante'
+    }
+};
+
 const today = new Date();
+let currentView = 'week';
+// Jour de référence, conservé quand on change de vue.
+let currentDate = addDays(today, 0);
+// Premier jour affiché : le lundi en vue Semaine, le jour lui-même en vue Jour.
 let weekStart = startOfWeek(today);
 let miniMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
@@ -131,6 +155,16 @@ function startOfWeek(date) {
     );
 }
 
+function firstVisibleDay(date) {
+    return currentView === 'day'
+        ? addDays(date, 0)
+        : startOfWeek(date);
+}
+
+function visibleDayCount() {
+    return VIEWS[currentView].days;
+}
+
 function isSameDay(a, b) {
     return a.toDateString() === b.toDateString();
 }
@@ -165,11 +199,23 @@ function restoreCalendarState() {
         }
     }
 
+    const savedDate = parseIsoDate(state?.currentDate);
     const savedWeek = parseIsoDate(state?.weekStart);
     const savedMonth = parseIsoDate(state?.miniMonth);
-    if (savedWeek && toDateInput(savedWeek) === state.weekStart) {
-        weekStart = startOfWeek(savedWeek);
+    if (Object.hasOwn(VIEWS, state?.view ?? '')) {
+        currentView = state.view;
     }
+    if (savedDate && toDateInput(savedDate) === state.currentDate) {
+        currentDate = savedDate;
+    } else if (
+        savedWeek
+        && toDateInput(savedWeek) === state.weekStart
+        && !isSameDay(startOfWeek(savedWeek), startOfWeek(today))
+    ) {
+        // État enregistré avant l'ajout des vues : seule la semaine est connue.
+        currentDate = savedWeek;
+    }
+    weekStart = firstVisibleDay(currentDate);
     if (savedMonth && toDateInput(savedMonth) === state.miniMonth) {
         miniMonth = new Date(savedMonth.getFullYear(), savedMonth.getMonth(), 1);
     }
@@ -188,6 +234,8 @@ function saveCalendarState({ rememberForLogin = true } = {}) {
     if (!calendarStateKey) return;
 
     const state = {
+        view: currentView,
+        currentDate: toDateInput(currentDate),
         weekStart: toDateInput(weekStart),
         miniMonth: toDateInput(miniMonth),
         agendaIds: [...selectedAgendaIds]
@@ -945,7 +993,7 @@ function renderMini() {
     const weekEnd =
         addDays(
             weekStart,
-            6
+            visibleDayCount() - 1
         );
 
     miniGrid.replaceChildren();
@@ -1036,7 +1084,25 @@ function renderMini() {
         );
     }
 }
-function renderWeek() {
+function updateViewControls() {
+    const view = VIEWS[currentView];
+
+    viewSwitch.querySelector(`[value="${currentView}"]`).checked = true;
+    calendarSection.setAttribute('aria-label', view.label);
+    prevBtn.setAttribute('aria-label', view.previous);
+    nextBtn.setAttribute('aria-label', view.next);
+    weekBody.style.setProperty('--day-count', view.days);
+}
+
+function formatPeriodLabel() {
+    if (currentView === 'day') {
+        return weekStart.toLocaleDateString('fr-FR', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+    }
+
     const weekEnd =
         addDays(
             weekStart,
@@ -1048,8 +1114,7 @@ function renderWeek() {
         ===
         weekEnd.getMonth();
 
-    weekLabel.textContent =
-        sameMonth
+    return sameMonth
             ? capitalize(
                 weekStart.toLocaleDateString(
                     'fr-FR',
@@ -1076,6 +1141,13 @@ function renderWeek() {
                 }
             );
 
+}
+
+function renderWeek() {
+    updateViewControls();
+
+    weekLabel.textContent = formatPeriodLabel();
+
     weekDays.replaceChildren();
 
     weekColumns.replaceChildren();
@@ -1084,7 +1156,7 @@ function renderWeek() {
 
     for (
         let i = 0;
-        i < 7;
+        i < visibleDayCount();
         i++
     ) {
         const day =
@@ -1305,7 +1377,7 @@ function renderEvents() {
 
     for (
         let i = 0;
-        i < 7;
+        i < visibleDayCount();
         i++
     ) {
         const dayStart =
@@ -2385,10 +2457,17 @@ function renderHours() {
                     '0'
                 );
 }
+// Affiche la période (jour ou semaine, selon la vue) qui contient `date`.
 function showWeekOf(date) {
+    currentDate =
+        addDays(
+            date,
+            0
+        );
+
     weekStart =
-        startOfWeek(
-            date
+        firstVisibleDay(
+            currentDate
         );
 
     miniMonth =
@@ -2409,13 +2488,19 @@ function showWeekOf(date) {
     }
 }
 
+// Passe à la période précédente (-1) ou suivante (1) de la vue affichée.
 function changeWeek(delta) {
     showWeekOf(
         addDays(
-            weekStart,
-            delta * 7
+            currentDate,
+            delta * visibleDayCount()
         )
     );
+}
+
+function changeView(view) {
+    currentView = view;
+    showWeekOf(currentDate);
 }
 
 const SHARED_CALENDAR_REFRESH_MS = 10_000;
@@ -2576,20 +2661,19 @@ logoutBtn.addEventListener(
     }
 );
 
-document
-    .getElementById(
-        'prev-week'
-    )
+viewSwitch.addEventListener(
+    'change',
+    (event) => changeView(event.target.value)
+);
+
+prevBtn
     .addEventListener(
         'click',
         () =>
             changeWeek(-1)
     );
 
-document
-    .getElementById(
-        'next-week'
-    )
+nextBtn
     .addEventListener(
         'click',
         () =>
@@ -2805,7 +2889,7 @@ function openDraft(start) {
         ||
         start >= addDays(
             weekStart,
-            7
+            visibleDayCount()
         )
     ) {
         showWeekOf(

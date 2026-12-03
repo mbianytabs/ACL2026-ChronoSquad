@@ -1080,7 +1080,7 @@ body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
 .week-days,
 .week-columns {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--day-count, 7), minmax(0, 1fr));
 }
 
 .week-day {
@@ -1636,6 +1636,58 @@ body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
 
 .segmented:has(#kind-agenda:checked) .segmented-thumb {
     transform: translateX(100%);
+}
+
+/* Sélecteur Jour / Semaine / Mois / Année de l'en-tête. */
+.view-switch {
+    flex: none;
+    grid-template-columns: repeat(4, 72px);
+    margin-left: 6px;
+}
+
+.view-switch label {
+    height: 28px;
+    font-size: 0.8125rem;
+}
+
+.view-switch input:disabled + label {
+    color: var(--faint);
+    cursor: not-allowed;
+}
+
+.view-switch .segmented-thumb {
+    width: calc(25% - 2px);
+}
+
+.view-switch:has(#view-week:checked) .segmented-thumb {
+    transform: translateX(100%);
+}
+
+/* Sans la place pour tout sur une ligne, la navigation passe dessous. */
+@media (max-width: 1560px) {
+    .topbar {
+        flex-wrap: wrap;
+        row-gap: 10px;
+    }
+
+    .week-nav {
+        order: 3;
+        width: 100%;
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 600px) {
+    .week-nav {
+        flex-wrap: wrap;
+    }
+
+    .view-switch {
+        order: 1;
+        width: 100%;
+        margin-left: 0;
+        grid-template-columns: repeat(4, 1fr);
+    }
 }
 
 .sheet-fields {

@@ -22,7 +22,7 @@
 
     <%- include('partials/brand', { href: '/agendas' }) %>
 
-    <!-- NAVIGATION SEMAINE -->
+    <!-- NAVIGATION ET CHOIX DE LA VUE -->
     <div class="week-nav">
 
         <button
@@ -50,6 +50,28 @@
         >
             ›
         </button>
+
+        <div
+            id="view-switch"
+            class="segmented view-switch"
+            role="radiogroup"
+            aria-label="Vue du calendrier"
+        >
+            <input id="view-day" type="radio" name="view" value="day">
+            <label for="view-day">Jour</label>
+
+            <input id="view-week" type="radio" name="view" value="week" checked>
+            <label for="view-week">Semaine</label>
+
+            <!-- Vues à venir : retirer « disabled » une fois développées. -->
+            <input id="view-month" type="radio" name="view" value="month" disabled>
+            <label for="view-month" title="Bientôt disponible">Mois</label>
+
+            <input id="view-year" type="radio" name="view" value="year" disabled>
+            <label for="view-year" title="Bientôt disponible">Année</label>
+
+            <span class="segmented-thumb" aria-hidden="true"></span>
+        </div>
 
         <h2
             id="week-label"
@@ -436,6 +458,7 @@
     <!-- ========================= -->
 
     <section
+        id="calendar"
         class="calendar glass"
         aria-label="Semaine"
     >
