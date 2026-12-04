@@ -1,10 +1,9 @@
+
 import argon2 from "argon2";
 import createError from "http-errors";
 import { User } from "../models/User.js";
 import { UserRepository } from "../repositories/UserRepository.js";
 import { readCredentials } from "./Credentials.js";
-import { Agenda } from "../models/Agenda.js";
-import { AgendaRepository } from "../repositories/AgendaRepository.js";
 
 export class UserController {
     static async register(req, res) {
@@ -20,40 +19,59 @@ export class UserController {
             type: argon2.argon2id
         });
 
-        let user = new User(null, username, passwordHash);
+        const user = new User(null, username, passwordHash);
 
         try {
-            // 1. Créer l'utilisateur
-            user = await users.create(user);
+            // Création de l'utilisateur et de son agenda par défaut
+            // dans une seule transaction.
+            const createdUser = await users.createWithDefaultAgenda(user);
 
-            // 2. Créer son agenda personnel par défaut
-            const agendas = new AgendaRepository(db);
-
-            const defaultAgenda = new Agenda(
-                null,
-                "Mon agenda",
-                user.id
-            );
-
-            await agendas.create(defaultAgenda);
+            res.set("Cache-Control", "no-store");
+            return res.status(201).json(createdUser);
 
         } catch (error) {
-            if (await users.findByUsername(username)) {
-                // Ne pas transformer une erreur de création
-                // de l'agenda en erreur de nom déjà utilisé.
-                if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
-                    throw createError(409, "Ce nom d'utilisateur est déjà pris.");
-                }
+            if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+                throw createError(409, "Ce nom d'utilisateur est déjà pris.");
             }
+
             throw error;
         }
-
-        // 3. Envoyer la réponse après les deux créations
-        res.set("Cache-Control", "no-store");
-        res.status(201).json(user);
     }
 
+
+    static async updateHolidayZone(req, res) {
+        const { zone } = req.body;
+
+        const users = new UserRepository(req.app.locals.database);
+
+        try {
+            // Vérifier et appliquer la nouvelle zone
+            req.user.setHolidayZone(zone);
+
+            const updatedUser = await users.updateHolidayZone(
+                req.user.id,
+                zone
+            );
+
+            if (!updatedUser) {
+                throw createError(404, "Utilisateur introuvable.");
+            }
+
+            res.set("Cache-Control", "no-store");
+            return res.status(200).json(updatedUser);
+
+        } catch (error) {
+            if (error.message === "Zone géographique invalide.") {
+                throw createError(400, error.message);
+            }
+
+            throw error;
+        }
+    }
+
+
     static getCurrentUser(req, res) {
+        res.set("Cache-Control", "no-store");
         res.json(req.user);
     }
 }

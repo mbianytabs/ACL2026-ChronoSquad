@@ -1,11 +1,28 @@
 import argon2 from "argon2";
 
+const HOLIDAY_ZONES = [
+    "metropole",
+    "alsace-moselle",
+    "guadeloupe",
+    "guyane",
+    "la-reunion",
+    "martinique",
+    "mayotte",
+    "nouvelle-caledonie",
+    "polynesie-francaise",
+    "saint-barthelemy",
+    "saint-martin",
+    "saint-pierre-et-miquelon",
+    "wallis-et-futuna"
+];
+
 export class User{
     #id;
     #username;
     #passwordHash;
     #createdAt;
-    constructor(id, name, pwd,createdAt = new Date()){
+    #holidayZone;
+    constructor(id, name, pwd,createdAt = new Date(), holidayZone = "metropole"){
          if ((id !== null && (!Number.isSafeInteger(id) || id < 1)) || !name || !pwd) {
             throw new Error("id doit être un entier positif ou null avant création ; username et passwordHash sont obligatoires");
         }
@@ -13,6 +30,7 @@ export class User{
         this.#username = name;
         this.#passwordHash = pwd;
         this.#createdAt = new Date (createdAt);
+        this.setHolidayZone(holidayZone);
     }
 
      get id() {
@@ -26,20 +44,37 @@ export class User{
     async verifyPassword(plain) {
         return argon2.verify(this.#passwordHash,plain);
     }
-toRecord(){
-return {
+
+    get holidayZone() {
+        return this.#holidayZone;
+    }
+
+    setHolidayZone(zone) {
+        if (!HOLIDAY_ZONES.includes(zone)) {
+            throw new Error("Zone géographique invalide.");
+        }
+
+        this.#holidayZone = zone;
+    }
+
+    toRecord(){
+        return {
             id: this.#id,
             username: this.#username,
             passwordHash: this.#passwordHash,
             createdAt: this.#createdAt,
+            holidayZone: this.#holidayZone,
         };
-}
-toJSON() {
+    }
+    toJSON() {
         return {
             id: this.#id,
             username: this.#username,
             createdAt: this.#createdAt,
+            holidayZone: this.#holidayZone,
         };
     }
+
+    
 
 }

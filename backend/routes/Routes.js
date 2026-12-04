@@ -14,6 +14,7 @@ export const apiRouter = Router();
 
 apiRouter.post("/users", requireSameOrigin, UserController.register);
 apiRouter.get("/users/me", requireAuth, UserController.getCurrentUser);
+apiRouter.patch("/users/me/holiday-zone",requireSameOrigin,requireAuth,UserController.updateHolidayZone);
 apiRouter.post("/auth/login", requireSameOrigin, AuthController.login);
 apiRouter.post("/auth/logout", requireSameOrigin, AuthController.logout);
 
@@ -36,6 +37,7 @@ apiRouter.post("/evenements/deplacer", requireSameOrigin, requireAuth, Evenement
 apiRouter.post("/evenements/dupliquer", requireSameOrigin, requireAuth, EvenementController.dupliquerEvenements);
 apiRouter.put("/evenements/:id", requireSameOrigin, requireAuth, EvenementController.updateEvenement);
 apiRouter.delete("/evenements/:id", requireSameOrigin, requireAuth, EvenementController.deleteEvenement);
+
 
 apiRouter.get("/health", (req, res) => {
     res.set("Cache-Control", "no-store");
