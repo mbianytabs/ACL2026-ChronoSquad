@@ -3373,3 +3373,21 @@ select.visually-hidden {
         transform: none;
     }
 }
+
+/* Affichage des jours fériés dans l'en-tête du calendrier */
+.week-day-holiday {
+    display: block;
+    max-width: 100%;
+    margin-top: 3px;
+    padding: 3px 5px;
+    border-radius: 6px;
+    background: rgba(245, 165, 36, 0.16);
+    color: var(--text);
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

@@ -95,6 +95,11 @@ let currentUser = null;
 let agendas = [];
 let evenements = [];
 let calendarEvenements = [];
+
+// Jours fériés de la semaine affichée.
+let holidays = [];
+let holidayRequestVersion = 0;
+
 let selectedAgendaIds = new Set();
 let calendarStateKey = null;
 let pickedAgendaIds = new Set();
@@ -1059,6 +1064,69 @@ function renderMini() {
         );
     }
 }
+
+function renderHolidayLabels() {
+    for (let i = 0; i < 7; i++) {
+        const day = addDays(weekStart, i);
+        const date = toDateInput(day);
+        const head = weekDays.children[i];
+
+        if (!head) continue;
+
+        // Supprimer l'ancien affichage.
+        head.querySelector('.week-day-holiday')?.remove();
+
+        // Chercher un jour férié correspondant à cette date.
+        const holiday = holidays.find(item => item.date === date);
+
+        if (!holiday) continue;
+
+        const label = document.createElement('span');
+
+        label.className = 'week-day-holiday';
+        label.textContent = holiday.name;
+        label.title = holiday.name;
+
+        head.append(label);
+    }
+}
+
+
+async function refreshHolidays() {
+    const version = ++holidayRequestVersion;
+
+    const start = toDateInput(weekStart);
+    const end = toDateInput(addDays(weekStart, 6));
+
+    try {
+        const result = await api.getHolidays(start, end);
+
+        // Ignorer une ancienne réponse si l'utilisateur
+        // a déjà changé de semaine.
+        if (version !== holidayRequestVersion) return;
+
+        holidays = Array.isArray(result) ? result : [];
+
+        renderHolidayLabels();
+
+    } catch (error) {
+        if (version !== holidayRequestVersion) return;
+
+        holidays = [];
+        renderHolidayLabels();
+
+        if (error.status === 401) {
+            goToLogin();
+            return;
+        }
+
+        console.error(
+            'Impossible de charger les jours fériés :',
+            error
+        );
+    }
+}
+
 function renderWeek() {
     const weekEnd =
         addDays(
@@ -1204,7 +1272,7 @@ function renderWeek() {
             column
         );
     }
-
+    renderHolidayLabels();
     renderEvents();
 }
 
@@ -2427,6 +2495,8 @@ function showWeekOf(date) {
 
     renderMini();
 
+    refreshHolidays();
+
     if (needsOccurrenceReload()) {
         refreshCalendarEvenements().then(renderEvents);
     }
@@ -2556,6 +2626,8 @@ async function init() {
         restoreCalendarState();
         renderWeek();
         renderMini();
+
+        await refreshHolidays();
 
         await refreshCalendarEvenements();
 

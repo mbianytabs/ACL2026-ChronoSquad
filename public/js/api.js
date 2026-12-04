@@ -69,6 +69,13 @@ const api = {
             '/api/users/me'
         ),
 
+    getHolidays: (start, end) =>
+    request(
+        'GET',
+        '/api/jours-feries?'
+        + new URLSearchParams({ start, end })
+    ),
+
     updateHolidayZone: (zone) =>
     request(
         'PATCH',
