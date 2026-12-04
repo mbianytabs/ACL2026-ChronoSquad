@@ -69,6 +69,13 @@ const api = {
             '/api/users/me'
         ),
 
+    updateHolidayZone: (zone) =>
+    request(
+        'PATCH',
+        '/api/users/me/holiday-zone',
+        { zone }
+    ),
+
     login: (username, password) =>
         request(
             'POST',
