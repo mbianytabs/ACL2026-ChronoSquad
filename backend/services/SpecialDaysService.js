@@ -20,6 +20,22 @@ const HOLIDAY_ZONES = [
     "wallis-et-futuna"
 ];
 
+// Correspondance entre les noms fournis par l'API et les noms à afficher.
+const HOLIDAY_LABELS = {
+    "1er janvier": "Nouvel An",
+    "Lundi de Pâques": "Lundi de Pâques",
+    "1er mai": "Fête du Travail",
+    "8 mai": "Victoire de 1945",
+    "Ascension": "Ascension",
+    "Lundi de Pentecôte": "Lundi de Pentecôte",
+    "14 juillet": "Fête nationale",
+    "15 août": "Assomption",
+    "1er novembre": "Toussaint",
+    "11 novembre": "Armistice de 1918",
+    "25 décembre": "Noël",
+    "26 décembre": "Saint-Étienne"
+};
+
 // Cache en mémoire : une entrée par zone et par année.
 const cache = new Map();
 
@@ -113,7 +129,7 @@ export class SpecialDaysService {
 
                 return {
                     date,
-                    name
+                    name: HOLIDAY_LABELS[name] ?? name
                 };
             })
             .sort((a, b) => a.date.localeCompare(b.date));
