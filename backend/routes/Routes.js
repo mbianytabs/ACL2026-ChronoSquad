@@ -1,7 +1,4 @@
 import { Router } from "express";
-import createError from "http-errors";
-import { UserRepository } from "../repositories/UserRepository.js";
-import { AgendaRepository } from "../repositories/AgendaRepository.js";
 import { UserController } from "../controllers/UserController.js";
 import { AuthController } from "../controllers/AuthController.js";
 import { AgendaController } from "../controllers/AgendaController.js";
@@ -9,6 +6,8 @@ import { EvenementController } from "../controllers/EvenementController.js";
 import { requireAuth } from "../middleware/RequireAuth.js";
 import { requireSameOrigin } from "../middleware/Session.js";
 import { ICalendarController } from "../controllers/ICalendarController.js";
+import { SpecialDaysController } from "../controllers/SpecialDaysController.js";
+import createError from "http-errors";
 
 export const apiRouter = Router();
 
@@ -71,6 +70,15 @@ apiRouter.get(
     requireAuth,
     EvenementController.searchEvenements
 );
+
+apiRouter.get(
+    "/jours-feries",
+    requireAuth,
+    SpecialDaysController.getHolidays
+);
+
 apiRouter.use((req, res, next) => {
     next(createError(404, "Route API introuvable."));
 });
+
+
