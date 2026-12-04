@@ -153,6 +153,7 @@ function toDateInput(date) {
     );
 }
 
+
 function restoreCalendarState() {
     const key = 'chronosquad.calendar.' + currentUser.id;
     let state = history.state?.[key];
@@ -167,22 +168,44 @@ function restoreCalendarState() {
 
     const savedWeek = parseIsoDate(state?.weekStart);
     const savedMonth = parseIsoDate(state?.miniMonth);
+
     if (savedWeek && toDateInput(savedWeek) === state.weekStart) {
         weekStart = startOfWeek(savedWeek);
     }
+
     if (savedMonth && toDateInput(savedMonth) === state.miniMonth) {
-        miniMonth = new Date(savedMonth.getFullYear(), savedMonth.getMonth(), 1);
+        miniMonth = new Date(
+            savedMonth.getFullYear(),
+            savedMonth.getMonth(),
+            1
+        );
     }
+
+    // Restaurer la sélection précédente si elle existe.
     if (Array.isArray(state?.agendaIds)) {
         const savedIds = new Set(state.agendaIds);
+
         selectedAgendaIds = new Set(
-            agendas.map(agenda => agenda.id).filter(id => savedIds.has(id))
+            agendas
+                .map(agenda => agenda.id)
+                .filter(id => savedIds.has(id))
+        );
+    } else {
+        // Première utilisation : sélectionner l'agenda personnel.
+        const defaultAgenda = agendas.find(
+            agenda => agenda.ownerId === currentUser.id
+        );
+
+        selectedAgendaIds = new Set(
+            defaultAgenda ? [defaultAgenda.id] : []
         );
     }
 
     calendarStateKey = key;
+
     saveCalendarState({ rememberForLogin: false });
 }
+
 
 function saveCalendarState({ rememberForLogin = true } = {}) {
     if (!calendarStateKey) return;
