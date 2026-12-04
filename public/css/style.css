@@ -684,7 +684,7 @@ body:has(> .home) {
     padding: 0 16px 16px;
 }
 
-.home[data-calendar-state] :is(.sidebar-top, .mini-cal, .agenda-groups, .week-body, #calendar-hint),
+.home[data-calendar-state] :is(.sidebar-top, .mini-cal, .agenda-groups, .week-body, .month-body, #calendar-hint),
 body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
     visibility: hidden;
 }
@@ -1293,6 +1293,157 @@ body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
     }
 }
 
+/* =========================================================
+   VUE MOIS
+   ========================================================= */
+
+.month-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.month-weekdays,
+.month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.month-weekdays {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    flex: none;
+    padding: 10px 0 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid var(--line);
+}
+
+/* Chaque case a la place pour le numéro et trois lignes. */
+.month-grid {
+    flex: 1 0 auto;
+    grid-auto-rows: minmax(110px, 1fr);
+}
+
+.month-day {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 4px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.month-day:nth-child(7n) {
+    border-right: none;
+}
+
+.month-day.other-month {
+    background: var(--tint);
+}
+
+.month-day.today {
+    background: rgba(245, 165, 36, 0.06);
+}
+
+.month-day-number {
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    border-radius: 50%;
+}
+
+.month-day.other-month .month-day-number {
+    color: var(--faint);
+}
+
+.month-day.today .month-day-number {
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--sun);
+}
+
+/* Même bloc que dans la semaine, réduit à une ligne. */
+.event.month-event {
+    position: relative;
+    flex: none;
+    width: 100%;
+    height: 22px;
+    padding: 0 6px 0 9px;
+    border-radius: 7px;
+}
+
+.month-event .event-time {
+    flex: none;
+}
+
+.month-event .event-location {
+    display: none;
+}
+
+.month-more {
+    flex: none;
+    height: 22px;
+    padding: 0 6px;
+    overflow: hidden;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.month-more:focus-visible {
+    outline: 2px solid var(--sun);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .month-more:hover {
+        color: var(--text);
+        background: var(--tint-strong);
+    }
+}
+
+@media (max-width: 860px) {
+    .month-event .event-time {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .month-day {
+        padding: 3px 1px;
+    }
+
+    .event.month-event {
+        padding: 0 2px 0 5px;
+        font-size: 0.6875rem;
+    }
+
+    .month-more {
+        padding: 0 2px;
+        font-size: 0.6875rem;
+    }
+}
+
 .calendar-hint {
     position: absolute;
     top: 52%;
@@ -1661,6 +1812,10 @@ body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
 
 .view-switch:has(#view-week:checked) .segmented-thumb {
     transform: translateX(100%);
+}
+
+.view-switch:has(#view-month:checked) .segmented-thumb {
+    transform: translateX(200%);
 }
 
 /* Sans la place pour tout sur une ligne, la navigation passe dessous. */

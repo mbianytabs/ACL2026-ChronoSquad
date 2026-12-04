@@ -63,10 +63,10 @@
             <input id="view-week" type="radio" name="view" value="week" checked>
             <label for="view-week">Semaine</label>
 
-            <!-- Vues à venir : retirer « disabled » une fois développées. -->
-            <input id="view-month" type="radio" name="view" value="month" disabled>
-            <label for="view-month" title="Bientôt disponible">Mois</label>
+            <input id="view-month" type="radio" name="view" value="month">
+            <label for="view-month">Mois</label>
 
+            <!-- Vue à venir : retirer « disabled » une fois développée. -->
             <input id="view-year" type="radio" name="view" value="year" disabled>
             <label for="view-year" title="Bientôt disponible">Année</label>
 
@@ -506,6 +506,23 @@
 
             </div>
 
+        </div>
+
+
+        <!-- VUE MOIS -->
+
+        <div
+            id="month-body"
+            class="month-body"
+            hidden
+        >
+            <div class="month-weekdays" aria-hidden="true">
+                <% for (const name of ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']) { %>
+                    <span><%= name %></span>
+                <% } %>
+            </div>
+
+            <div id="month-grid" class="month-grid"></div>
         </div>
 
     </section>
