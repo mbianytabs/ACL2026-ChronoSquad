@@ -66,9 +66,8 @@
             <input id="view-month" type="radio" name="view" value="month">
             <label for="view-month">Mois</label>
 
-            <!-- Vue à venir : retirer « disabled » une fois développée. -->
-            <input id="view-year" type="radio" name="view" value="year" disabled>
-            <label for="view-year" title="Bientôt disponible">Année</label>
+            <input id="view-year" type="radio" name="view" value="year">
+            <label for="view-year">Année</label>
 
             <span class="segmented-thumb" aria-hidden="true"></span>
         </div>
@@ -524,6 +523,15 @@
 
             <div id="month-grid" class="month-grid"></div>
         </div>
+
+
+        <!-- VUE ANNÉE -->
+
+        <div
+            id="year-body"
+            class="year-body"
+            hidden
+        ></div>
 
     </section>
 

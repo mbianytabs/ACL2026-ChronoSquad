@@ -684,7 +684,7 @@ body:has(> .home) {
     padding: 0 16px 16px;
 }
 
-.home[data-calendar-state] :is(.sidebar-top, .mini-cal, .agenda-groups, .week-body, .month-body, #calendar-hint),
+.home[data-calendar-state] :is(.sidebar-top, .mini-cal, .agenda-groups, .week-body, .month-body, .year-body, #calendar-hint),
 body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
     visibility: hidden;
 }
@@ -1444,6 +1444,91 @@ body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
     }
 }
 
+/* =========================================================
+   VUE ANNÉE
+   ========================================================= */
+
+.year-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px 28px;
+    align-content: start;
+    min-height: 0;
+    padding: 18px 22px;
+    overflow-y: auto;
+}
+
+.year-month-title {
+    margin: 0 0 4px;
+    padding-left: 6px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.year-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    justify-items: center;
+}
+
+.year-weekday {
+    padding: 2px 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--faint);
+}
+
+.year-day {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    padding: 0 0 5px;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    background: none;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.year-day.today {
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--sun);
+}
+
+/* Le point prend la couleur de l'agenda du premier rendez-vous du jour. */
+.year-day.has-event::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    background: var(--agenda-color);
+    border-radius: 50%;
+    translate: -50% 0;
+}
+
+.year-day.today.has-event::after {
+    box-shadow: 0 0 0 1px #ffffff;
+}
+
+.year-day:focus-visible {
+    outline: 2px solid var(--sun);
+    outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .year-day:not(.today):hover {
+        background: var(--tint-strong);
+    }
+}
+
 .calendar-hint {
     position: absolute;
     top: 52%;
@@ -1801,11 +1886,6 @@ body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
     font-size: 0.8125rem;
 }
 
-.view-switch input:disabled + label {
-    color: var(--faint);
-    cursor: not-allowed;
-}
-
 .view-switch .segmented-thumb {
     width: calc(25% - 2px);
 }
@@ -1816,6 +1896,10 @@ body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
 
 .view-switch:has(#view-month:checked) .segmented-thumb {
     transform: translateX(200%);
+}
+
+.view-switch:has(#view-year:checked) .segmented-thumb {
+    transform: translateX(300%);
 }
 
 /* Sans la place pour tout sur une ligne, la navigation passe dessous. */

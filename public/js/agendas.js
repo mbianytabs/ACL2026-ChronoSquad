@@ -21,6 +21,7 @@ const weekColumns = document.getElementById('week-columns');
 const hours = document.getElementById('hours');
 const monthBody = document.getElementById('month-body');
 const monthGrid = document.getElementById('month-grid');
+const yearBody = document.getElementById('year-body');
 
 const dialog = document.getElementById('create-dialog');
 const createForm = document.getElementById('create-form');
@@ -96,8 +97,8 @@ const HOUR_HEIGHT = 48;
 // Lignes par case de la vue Mois, « +X autres » compris.
 const MONTH_DAY_LINES = 3;
 
-// Vues disponibles : nombre de jours affichés (variable pour le mois)
-// et textes d'accessibilité.
+// Vues disponibles : nombre de jours affichés (variable pour le mois
+// et l'année) et textes d'accessibilité.
 const VIEWS = {
     day: {
         days: 1,
@@ -115,6 +116,11 @@ const VIEWS = {
         label: 'Mois',
         previous: 'Mois précédent',
         next: 'Mois suivant'
+    },
+    year: {
+        label: 'Année',
+        previous: 'Année précédente',
+        next: 'Année suivante'
     }
 };
 
@@ -123,7 +129,7 @@ let currentView = 'week';
 // Jour de référence, conservé quand on change de vue.
 let currentDate = addDays(today, 0);
 // Premier jour affiché : le jour lui-même en vue Jour, le lundi en vue Semaine,
-// le lundi de la première ligne de la grille en vue Mois.
+// le lundi de la première ligne de la grille en vue Mois, le 1er janvier en vue Année.
 let weekStart = startOfWeek(today);
 let miniMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
@@ -172,14 +178,19 @@ function firstVisibleDay(date) {
     if (currentView === 'month') {
         return startOfWeek(new Date(date.getFullYear(), date.getMonth(), 1));
     }
+    if (currentView === 'year') return new Date(date.getFullYear(), 0, 1);
     return startOfWeek(date);
 }
 
 function visibleDayCount() {
+    const year = currentDate.getFullYear();
+
+    if (currentView === 'year') {
+        return new Date(year, 1, 29).getMonth() === 1 ? 366 : 365;
+    }
     if (currentView !== 'month') return VIEWS[currentView].days;
 
     // Semaines complètes couvrant le mois affiché (4 à 6 lignes).
-    const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
     const offset = (new Date(year, month, 1).getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -583,6 +594,13 @@ function openSearchResult(ev) {
                 more.scrollIntoView({ block: 'center' });
                 openEvent(ev, more);
             }
+        } else if (currentView === 'year') {
+            const day = yearBody.querySelector(
+                `[data-date="${toDateInput(start)}"]`
+            );
+
+            day.scrollIntoView({ block: 'center' });
+            openEvent(ev, day);
         }
     });
 
@@ -1031,14 +1049,17 @@ function renderMini() {
             miniMonth
         );
 
-    // En vue Mois, seul le jour de référence est mis en évidence.
+    // En vues Mois et Année, seul le jour de référence est mis en évidence.
+    const highlightOneDay =
+        currentView === 'month' || currentView === 'year';
+
     const highlightStart =
-        currentView === 'month'
+        highlightOneDay
             ? currentDate
             : weekStart;
 
     const highlightEnd =
-        currentView === 'month'
+        highlightOneDay
             ? currentDate
             : addDays(weekStart, visibleDayCount() - 1);
 
@@ -1137,11 +1158,16 @@ function updateViewControls() {
     calendarSection.setAttribute('aria-label', view.label);
     prevBtn.setAttribute('aria-label', view.previous);
     nextBtn.setAttribute('aria-label', view.next);
-    weekBody.hidden = currentView === 'month';
+    weekBody.hidden = currentView === 'month' || currentView === 'year';
     monthBody.hidden = currentView !== 'month';
+    yearBody.hidden = currentView !== 'year';
 }
 
 function formatPeriodLabel() {
+    if (currentView === 'year') {
+        return String(currentDate.getFullYear());
+    }
+
     if (currentView === 'month') {
         return currentDate.toLocaleDateString('fr-FR', {
             month: 'long',
@@ -1208,10 +1234,14 @@ function renderCalendar() {
 
     monthGrid.replaceChildren();
 
+    yearBody.replaceChildren();
+
     draft = null;
 
     if (currentView === 'month') {
         renderMonthDays();
+    } else if (currentView === 'year') {
+        renderYearMonths();
     } else {
         renderDayColumns();
     }
@@ -1240,6 +1270,67 @@ function renderMonthDays() {
         cell.append(number);
         monthGrid.append(cell);
     }
+}
+
+// Les 12 petits calendriers ; renderYearEvents() y place les points.
+function renderYearMonths() {
+    const year = currentDate.getFullYear();
+
+    for (let month = 0; month < 12; month++) {
+        const first = new Date(year, month, 1);
+        const name = capitalize(first.toLocaleDateString('fr-FR', { month: 'long' }));
+
+        const section = document.createElement('section');
+        section.setAttribute('aria-label', `${name} ${year}`);
+
+        const title = document.createElement('h3');
+        title.className = 'year-month-title';
+        title.textContent = name;
+
+        const days = document.createElement('div');
+        days.className = 'year-days';
+
+        for (const letter of DATE_PICKER_WEEKDAYS) {
+            const weekday = document.createElement('span');
+            weekday.className = 'year-weekday';
+            weekday.textContent = letter;
+            weekday.setAttribute('aria-hidden', 'true');
+            days.append(weekday);
+        }
+
+        for (let day = first; day.getMonth() === month; day = addDays(day, 1)) {
+            days.append(createYearDay(day));
+        }
+
+        // Place le 1er du mois sous le bon jour de la semaine.
+        days.children[DATE_PICKER_WEEKDAYS.length].style.gridColumnStart =
+            (first.getDay() + 6) % 7 + 1;
+
+        section.append(title, days);
+        yearBody.append(section);
+    }
+}
+
+// Un clic sur un jour l'ouvre en vue Jour.
+function createYearDay(day) {
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.className = 'year-day';
+    button.textContent = day.getDate();
+    button.dataset.date = toDateInput(day);
+
+    if (isSameDay(day, today)) {
+        button.classList.add('today');
+        button.setAttribute('aria-current', 'date');
+    }
+
+    button.addEventListener('click', () => {
+        currentDate = day;
+        changeView('day');
+    });
+
+    return button;
 }
 
 // Colonnes horaires des vues Jour et Semaine.
@@ -1363,7 +1454,8 @@ function updateRecurrenceEndVisibility() {
 }
 
 // Période dont les occurrences des séries sont chargées : 6 mois avant et
-// 1 an après la semaine affichée (vue et recherche). Elle est rechargée
+// 56 semaines après la semaine affichée (vue et recherche), pour couvrir
+// toute l'année en vue Année avec une marge. Elle est rechargée
 // quand on s'approche de ses bords.
 let occurrenceRange = null;
 
@@ -1372,7 +1464,7 @@ function occurrenceRangeAround(date) {
 
     return {
         start: addDays(week, -26 * 7),
-        end: addDays(week, 52 * 7)
+        end: addDays(week, 56 * 7)
     };
 }
 
@@ -1528,6 +1620,48 @@ function createMonthMore(day, count) {
     return more;
 }
 
+function renderYearEvents(shown) {
+    const yearStart = weekStart;
+    const yearEnd = addDays(yearStart, visibleDayCount());
+
+    // Date → nombre de rendez-vous et agenda du premier. On parcourt les
+    // rendez-vous une seule fois plutôt que pour chacun des 365 jours.
+    const byDate = new Map();
+
+    for (const { ev, start, end } of daySegments(shown, yearStart, yearEnd)) {
+        const first = new Date(start);
+
+        for (let day = addDays(first, 0); day < end; day = addDays(day, 1)) {
+            const key = toDateInput(day);
+            const entry = byDate.get(key);
+
+            if (entry) entry.count++;
+            else byDate.set(key, { count: 1, agendaId: ev.agendaId });
+        }
+    }
+
+    for (const button of yearBody.querySelectorAll('.year-day')) {
+        const entry = byDate.get(button.dataset.date);
+        const label = parseIsoDate(button.dataset.date).toLocaleDateString('fr-FR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long'
+        });
+
+        button.classList.toggle('has-event', Boolean(entry));
+        button.setAttribute(
+            'aria-label',
+            entry ? `${label}, ${entry.count} rendez-vous` : label
+        );
+
+        if (entry) {
+            button.style.setProperty('--agenda-color', findAgenda(entry.agendaId).color);
+        } else {
+            button.style.removeProperty('--agenda-color');
+        }
+    }
+}
+
 function renderEvents() {
     calendarSection
         .querySelectorAll(
@@ -1548,6 +1682,11 @@ function renderEvents() {
 
     if (currentView === 'month') {
         renderMonthEvents(shown);
+        return;
+    }
+
+    if (currentView === 'year') {
+        renderYearEvents(shown);
         return;
     }
 
@@ -2598,7 +2737,7 @@ function renderHours() {
                     '0'
                 );
 }
-// Affiche la période (jour, semaine ou mois, selon la vue) qui contient `date`.
+// Affiche la période (jour, semaine, mois ou année, selon la vue) qui contient `date`.
 function showWeekOf(date) {
     currentDate =
         addDays(
@@ -2633,6 +2772,11 @@ function showWeekOf(date) {
 function changeWeek(delta) {
     if (currentView === 'month') {
         showWeekOf(addMonths(currentDate, delta));
+        return;
+    }
+
+    if (currentView === 'year') {
+        showWeekOf(addMonths(currentDate, delta * 12));
         return;
     }
 
