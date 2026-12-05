@@ -94,8 +94,8 @@ const searchEmpty = document.getElementById('search-empty');
 
 const HOUR_HEIGHT = 48;
 
-// Lignes par case de la vue Mois, « +X autres » compris.
-const MONTH_DAY_LINES = 3;
+// Hauteur d'une ligne de la vue Mois (bloc de 20 px + écart de 2 px).
+const MONTH_LINE_HEIGHT = 22;
 
 // Vues disponibles : nombre de jours affichés (variable pour le mois
 // et l'année) et textes d'accessibilité.
@@ -1261,10 +1261,17 @@ function renderMonthDays() {
         cell.classList.toggle('other-month', day.getMonth() !== currentDate.getMonth());
         cell.dataset.date = toDateInput(day);
 
-        const number = document.createElement('time');
+        // Le numéro est un bouton pour ouvrir le jour au clavier aussi ;
+        // un clic ailleurs dans la case fait de même (voir monthGrid).
+        const number = document.createElement('button');
+        number.type = 'button';
         number.className = 'month-day-number';
-        number.dateTime = cell.dataset.date;
         number.textContent = day.getDate();
+        number.setAttribute(
+            'aria-label',
+            'Afficher le '
+            + day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+        );
         if (isToday) number.setAttribute('aria-current', 'date');
 
         cell.append(number);
@@ -1549,15 +1556,33 @@ function daySegments(events, dayStart, dayEnd) {
         .sort((a, b) => a.start - b.start || b.end - a.end);
 }
 
+// Lignes qui tiennent dans une case, « +X autres » compris (au moins une).
+function monthDayLines() {
+    const cell = monthGrid.firstElementChild;
+    const style = getComputedStyle(cell);
+    const free =
+        cell.clientHeight
+        - parseFloat(style.paddingTop)
+        - parseFloat(style.paddingBottom)
+        - cell.querySelector('.month-day-number').offsetHeight;
+
+    return Math.max(1, Math.floor(free / MONTH_LINE_HEIGHT));
+}
+
+let monthLinesShown = 0;
+
 function renderMonthEvents(shown) {
+    const lines = monthDayLines();
     let index = 0;
+
+    monthLinesShown = lines;
 
     [...monthGrid.children].forEach((cell, i) => {
         const day = addDays(weekStart, i);
         const segments = daySegments(shown, day, addDays(weekStart, i + 1));
         const visible =
-            segments.length > MONTH_DAY_LINES
-                ? segments.slice(0, MONTH_DAY_LINES - 1)
+            segments.length > lines
+                ? segments.slice(0, lines - 1)
                 : segments;
 
         for (const segment of visible) {
@@ -1600,6 +1625,27 @@ function createMonthEvent(segment, day, index) {
     return block;
 }
 
+function openDayView(day) {
+    currentDate = day;
+    changeView('day');
+}
+
+// Un clic sur une case (hors rendez-vous et « +X autres ») ouvre ce jour.
+monthGrid.addEventListener('click', (event) => {
+    const cell = event.target.closest('.month-day');
+
+    if (!cell || event.target.closest('.event, .month-more')) return;
+
+    openDayView(parseIsoDate(cell.dataset.date));
+});
+
+// Quand la fenêtre change de taille, le nombre de lignes par case est recalculé.
+new ResizeObserver(() => {
+    if (currentView === 'month' && monthGrid.firstElementChild && monthDayLines() !== monthLinesShown) {
+        renderEvents();
+    }
+}).observe(monthGrid);
+
 // « +X autres » : ouvre la journée complète en vue Jour.
 function createMonthMore(day, count) {
     const more = document.createElement('button');
@@ -1612,10 +1658,7 @@ function createMonthMore(day, count) {
         `${count} autres rendez-vous, afficher le `
         + day.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
     );
-    more.addEventListener('click', () => {
-        currentDate = day;
-        changeView('day');
-    });
+    more.addEventListener('click', () => openDayView(day));
 
     return more;
 }
