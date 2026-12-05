@@ -1,7 +1,4 @@
 import { Router } from "express";
-import createError from "http-errors";
-import { UserRepository } from "../repositories/UserRepository.js";
-import { AgendaRepository } from "../repositories/AgendaRepository.js";
 import { UserController } from "../controllers/UserController.js";
 import { AuthController } from "../controllers/AuthController.js";
 import { AgendaController } from "../controllers/AgendaController.js";
@@ -9,11 +6,14 @@ import { EvenementController } from "../controllers/EvenementController.js";
 import { requireAuth } from "../middleware/RequireAuth.js";
 import { requireSameOrigin } from "../middleware/Session.js";
 import { ICalendarController } from "../controllers/ICalendarController.js";
+import { SpecialDaysController } from "../controllers/SpecialDaysController.js";
+import createError from "http-errors";
 
 export const apiRouter = Router();
 
 apiRouter.post("/users", requireSameOrigin, UserController.register);
 apiRouter.get("/users/me", requireAuth, UserController.getCurrentUser);
+apiRouter.patch("/users/me/holiday-zone",requireSameOrigin,requireAuth,UserController.updateHolidayZone);
 apiRouter.post("/auth/login", requireSameOrigin, AuthController.login);
 apiRouter.post("/auth/logout", requireSameOrigin, AuthController.logout);
 
@@ -36,6 +36,7 @@ apiRouter.post("/evenements/deplacer", requireSameOrigin, requireAuth, Evenement
 apiRouter.post("/evenements/dupliquer", requireSameOrigin, requireAuth, EvenementController.dupliquerEvenements);
 apiRouter.put("/evenements/:id", requireSameOrigin, requireAuth, EvenementController.updateEvenement);
 apiRouter.delete("/evenements/:id", requireSameOrigin, requireAuth, EvenementController.deleteEvenement);
+
 
 apiRouter.get("/health", (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -69,6 +70,15 @@ apiRouter.get(
     requireAuth,
     EvenementController.searchEvenements
 );
+
+apiRouter.get(
+    "/jours-feries",
+    requireAuth,
+    SpecialDaysController.getHolidays
+);
+
 apiRouter.use((req, res, next) => {
     next(createError(404, "Route API introuvable."));
 });
+
+

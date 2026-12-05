@@ -78,9 +78,20 @@
     display: block;
     padding: 12px 14px;
     border-radius: 12px;
-    background: rgba(245, 165, 36, 0.18);
+    background: transparent;
     text-decoration: none;
     font-size: 0.875rem;
+    transition: background 0.2s ease;
+
+}
+.settings-nav nav {
+    display: grid;
+    gap: 8px;
+}
+
+.settings-nav a:hover,
+.settings-nav a[aria-current="page"] {
+    background: rgba(245, 165, 36, 0.18);
 }
 
 .settings-nav p {
@@ -347,5 +358,78 @@
     .settings-preview-list li {
         flex-direction: column;
         gap: 2px;
+    }
+}
+
+/* Sections des paramètres */
+.settings-section {
+    scroll-margin-top: 24px;
+    margin-bottom: 42px;
+}
+
+/* Informations du compte */
+.settings-account-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.settings-account-info label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.settings-account-info p {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Choix de la zone géographique */
+.settings-zone-field {
+    max-width: 450px;
+    margin-bottom: 20px;
+}
+
+.settings-zone-field select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.settings-zone-field select:focus-visible {
+    outline: 2px solid var(--sun);
+    outline-offset: 2px;
+}
+
+/* Message de confirmation */
+#settings-zone-message {
+    margin-top: 14px;
+    font-size: 0.875rem;
+}
+
+@media (max-width: 760px) {
+    .settings-account-info {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .settings-nav nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .settings-nav a {
+        padding: 10px 12px;
     }
 }

@@ -29,8 +29,14 @@ form.addEventListener("submit", async (event) => {
 
     submitBtn.disabled = true;
     try {
+        // 1. Créer le compte
         await api.register(username, password);
-        window.location.href = "/";
+
+        // 2. Connecter automatiquement l'utilisateur
+        await api.login(username, password);
+
+        // 3. Rediriger vers le calendrier
+        window.location.href = "/agendas";
     } catch (err) {
 
         if (err.status === 409) {

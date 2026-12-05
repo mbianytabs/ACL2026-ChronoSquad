@@ -137,6 +137,11 @@ let currentUser = null;
 let agendas = [];
 let evenements = [];
 let calendarEvenements = [];
+
+// Jours fériés de la semaine affichée.
+let holidays = [];
+let holidayRequestVersion = 0;
+
 let selectedAgendaIds = new Set();
 let calendarStateKey = null;
 let pickedAgendaIds = new Set();
@@ -229,6 +234,7 @@ function toDateInput(date) {
     );
 }
 
+
 function restoreCalendarState() {
     const key = 'chronosquad.calendar.' + currentUser.id;
     let state = history.state?.[key];
@@ -259,18 +265,38 @@ function restoreCalendarState() {
     }
     weekStart = firstVisibleDay(currentDate);
     if (savedMonth && toDateInput(savedMonth) === state.miniMonth) {
-        miniMonth = new Date(savedMonth.getFullYear(), savedMonth.getMonth(), 1);
+        miniMonth = new Date(
+            savedMonth.getFullYear(),
+            savedMonth.getMonth(),
+            1
+        );
     }
+
+    // Restaurer la sélection précédente si elle existe.
     if (Array.isArray(state?.agendaIds)) {
         const savedIds = new Set(state.agendaIds);
+
         selectedAgendaIds = new Set(
-            agendas.map(agenda => agenda.id).filter(id => savedIds.has(id))
+            agendas
+                .map(agenda => agenda.id)
+                .filter(id => savedIds.has(id))
+        );
+    } else {
+        // Première utilisation : sélectionner l'agenda personnel.
+        const defaultAgenda = agendas.find(
+            agenda => agenda.ownerId === currentUser.id
+        );
+
+        selectedAgendaIds = new Set(
+            defaultAgenda ? [defaultAgenda.id] : []
         );
     }
 
     calendarStateKey = key;
+
     saveCalendarState({ rememberForLogin: false });
 }
+
 
 function saveCalendarState({ rememberForLogin = true } = {}) {
     if (!calendarStateKey) return;
@@ -1151,6 +1177,69 @@ function renderMini() {
         );
     }
 }
+
+function renderHolidayLabels() {
+    for (let i = 0; i < 7; i++) {
+        const day = addDays(weekStart, i);
+        const date = toDateInput(day);
+        const head = weekDays.children[i];
+
+        if (!head) continue;
+
+        // Supprimer l'ancien affichage.
+        head.querySelector('.week-day-holiday')?.remove();
+
+        // Chercher un jour férié correspondant à cette date.
+        const holiday = holidays.find(item => item.date === date);
+
+        if (!holiday) continue;
+
+        const label = document.createElement('span');
+
+        label.className = 'week-day-holiday';
+        label.textContent = holiday.name;
+        label.title = holiday.name;
+
+        head.append(label);
+    }
+}
+
+
+async function refreshHolidays() {
+    const version = ++holidayRequestVersion;
+
+    const start = toDateInput(weekStart);
+    const end = toDateInput(addDays(weekStart, 6));
+
+    try {
+        const result = await api.getHolidays(start, end);
+
+        // Ignorer une ancienne réponse si l'utilisateur
+        // a déjà changé de semaine.
+        if (version !== holidayRequestVersion) return;
+
+        holidays = Array.isArray(result) ? result : [];
+
+        renderHolidayLabels();
+
+    } catch (error) {
+        if (version !== holidayRequestVersion) return;
+
+        holidays = [];
+        renderHolidayLabels();
+
+        if (error.status === 401) {
+            goToLogin();
+            return;
+        }
+
+        console.error(
+            'Impossible de charger les jours fériés :',
+            error
+        );
+    }
+}
+
 function updateViewControls() {
     const view = VIEWS[currentView];
 
@@ -1443,6 +1532,8 @@ function renderDayColumns() {
             column
         );
     }
+
+    renderHolidayLabels();
 }
 
 function updateRecurrenceEndVisibility() {
@@ -2806,6 +2897,8 @@ function showWeekOf(date) {
 
     renderMini();
 
+    refreshHolidays();
+
     if (needsOccurrenceReload()) {
         refreshCalendarEvenements().then(renderEvents);
     }
@@ -2951,6 +3044,8 @@ async function init() {
         restoreCalendarState();
         renderCalendar();
         renderMini();
+
+        await refreshHolidays();
 
         await refreshCalendarEvenements();
 
