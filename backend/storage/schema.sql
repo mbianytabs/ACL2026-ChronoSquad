@@ -2,8 +2,10 @@ CREATE TABLE IF NOT EXISTS user (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE CHECK (length(trim(username)) > 0),
     password_hash TEXT NOT NULL CHECK (length(password_hash) > 0),
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    holiday_zone TEXT NOT NULL DEFAULT 'metropole'
 ) STRICT;
+
 
 CREATE TABLE IF NOT EXISTS agenda (
     id TEXT PRIMARY KEY NOT NULL,

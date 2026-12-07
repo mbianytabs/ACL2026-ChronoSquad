@@ -32,9 +32,12 @@ export class SQLiteDatabase {
             this.migrateUserIds();
             this.migrateEventTable();
             this.initializeSchema();
+            this.migrateUserHolidayZone();
             this.migrateEventRecurrence();
             this.migrateYearlyRecurrence();
             this.migrateAllDayEvents();
+            this.migrateOccurrenceExceptions();
+           
 
             if (this.get("PRAGMA user_version").user_version >= 1) {
                 this.connection.exec("PRAGMA user_version = 3");
@@ -287,6 +290,29 @@ export class SQLiteDatabase {
         }
     }
 
+    // Occurrences d'une série supprimées ou modifiées individuellement.
+    // Créée après les migrations qui recréent la table evenement.
+    migrateOccurrenceExceptions() {
+        this.connection.exec(`
+            CREATE TABLE IF NOT EXISTS evenement_exception (
+                evenement_id TEXT NOT NULL REFERENCES evenement(id) ON DELETE CASCADE,
+                occurrence_start TEXT NOT NULL CHECK (julianday(occurrence_start) IS NOT NULL),
+                cancelled INTEGER NOT NULL DEFAULT 0 CHECK (cancelled IN (0, 1)),
+                title TEXT,
+                start TEXT,
+                end TEXT,
+                location TEXT,
+                description TEXT,
+                PRIMARY KEY (evenement_id, occurrence_start),
+                CHECK (cancelled = 1 OR (
+                    length(trim(title)) > 0
+                    AND julianday(start) IS NOT NULL
+                    AND julianday(end) > julianday(start)
+                ))
+            ) STRICT
+        `);
+    }
+
     get(sql, params = []) {
         return this.connection.prepare(sql).get(...params);
     }
@@ -330,16 +356,46 @@ export class SQLiteDatabase {
             this.connection.close();
         }
     }
+
+     migrateUserHolidayZone() {
+        const columns = this.all("PRAGMA table_info(user)")
+            .map(column => column.name);
+
+        // Éviter de rejouer la migration à chaque démarrage.
+        if (columns.includes("holiday_zone")) {
+            return;
+        }
+
+        const sql = readFileSync(
+            new URL(
+                "./migrations/006-user-holiday-zone.sql",
+                import.meta.url
+            ),
+            "utf8"
+        );
+
+        this.transaction(() => {
+            this.connection.exec(sql);
+        });
+
+        console.log(
+            "Migration 006 : zone géographique des jours fériés ajoutée."
+        );
+    }
 }
+
+
+   
+
 
 let database;
 
-export function getDatabase() {
-    database ??= new SQLiteDatabase();
-    return database;
-}
+    export function getDatabase() {
+        database ??= new SQLiteDatabase();
+        return database;
+    }
 
-export function closeDatabase() {
-    database?.close();
-    database = undefined;
-}
+    export function closeDatabase() {
+        database?.close();
+        database = undefined;
+    }

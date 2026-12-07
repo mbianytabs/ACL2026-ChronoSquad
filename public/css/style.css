@@ -119,6 +119,7 @@ a {
     border-radius: inherit;
     background: var(--glass-rim);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     pointer-events: none;
@@ -227,7 +228,7 @@ a {
     position: absolute;
     top: calc(100% + 12px);
     right: 0;
-    width: 320px;
+    width: min(380px, calc(100vw - 32px));
     padding: 18px;
     background: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(120, 120, 150, 0.18);
@@ -280,12 +281,88 @@ a {
     box-shadow: 0 0 0 3px rgba(245, 165, 36, 0.18);
 }
 
+/* En-tête du panneau : distingue les critères du texte recherché. */
+.search-filters-head {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(120, 120, 150, 0.16);
+}
+
+.search-filters-head h2 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.search-filters-hint {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--muted);
+}
+
+/* Période : « Du » et « Au » côte à côte, tous deux facultatifs. */
+.search-period {
+    min-width: 0;
+    margin: 0 0 14px;
+    padding: 0;
+    border: none;
+}
+
+.search-period legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.search-period-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.search-filters .search-period .field {
+    margin-bottom: 0;
+}
+
+.search-filters .search-period label {
+    font-weight: 500;
+}
+
+.search-period .error {
+    margin: 8px 0 0;
+}
+
+/* Pastille du nombre de critères actifs sur le bouton « Filtres ». */
+.search-filter-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #ffffff;
+    border-radius: 999px;
+    background: var(--sun);
+}
+
+.search-filter-count[hidden] {
+    display: none;
+}
+
 .search-filter-actions {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     gap: 10px;
     margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(120, 120, 150, 0.16);
 }
 
 .search-filter-actions .btn,
@@ -608,6 +685,19 @@ body:has(> .home) {
     padding: 0 16px 16px;
 }
 
+.home[data-calendar-state] :is(.sidebar-top, .mini-cal, .agenda-groups, .week-body, .month-body, .year-body, #calendar-hint),
+body:has(> .home[data-calendar-state]) > .topbar :is(.week-nav, .search-area) {
+    visibility: hidden;
+}
+
+.home[data-calendar-state] #calendar-hint {
+    opacity: 0;
+}
+
+.home:not([data-calendar-state="loading"]) .calendar-loading {
+    display: none;
+}
+
 .sidebar {
     display: flex;
     flex-direction: column;
@@ -769,8 +859,10 @@ body:has(> .home) {
     }
 }
 
-.agenda-list-wrap {
-    position: relative;
+.agenda-section + .agenda-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
 }
 
 .agenda-list {
@@ -817,7 +909,7 @@ body:has(> .home) {
     transform: scale(0.98);
 }
 
-.agenda-list:has(.agenda-check:checked) .agenda-item:not(:has(.agenda-check:checked)) {
+.agenda-groups:has(.agenda-check:checked) .agenda-item:not(:has(.agenda-check:checked)) {
     color: var(--muted);
 }
 
@@ -989,7 +1081,7 @@ body:has(> .home) {
 .week-days,
 .week-columns {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--day-count, 7), minmax(0, 1fr));
 }
 
 .week-day {
@@ -1202,6 +1294,265 @@ body:has(> .home) {
     }
 }
 
+/* =========================================================
+   VUE MOIS
+   ========================================================= */
+
+.month-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.month-weekdays,
+.month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.month-weekdays {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    flex: none;
+    padding: 10px 0 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid var(--line);
+}
+
+/* Toutes les semaines tiennent dans la hauteur disponible ; le nombre de
+   rendez-vous affichés par case s'adapte (voir monthDayLines()). */
+.month-grid {
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+}
+
+.month-day {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    min-height: 0;
+    padding: 3px 4px;
+    overflow: hidden;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.month-day:nth-child(7n) {
+    border-right: none;
+}
+
+.month-day.other-month {
+    background: var(--tint);
+}
+
+.month-day.today {
+    background: rgba(245, 165, 36, 0.06);
+}
+
+.month-day-number {
+    flex: none;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    background: none;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.month-day-number:focus-visible {
+    outline: 2px solid var(--sun);
+    outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .month-day:not(.today) .month-day-number:hover {
+        background: var(--tint-strong);
+    }
+}
+
+.month-day.other-month .month-day-number {
+    color: var(--faint);
+}
+
+.month-day.today .month-day-number {
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--sun);
+}
+
+/* Même bloc que dans la semaine, réduit à une ligne. */
+.event.month-event {
+    position: relative;
+    flex: none;
+    width: 100%;
+    height: 20px;
+    padding: 0 6px 0 9px;
+    border-radius: 7px;
+}
+
+.month-event .event-time {
+    flex: none;
+}
+
+.month-event .event-location {
+    display: none;
+}
+
+.month-more {
+    flex: none;
+    height: 20px;
+    padding: 0 6px;
+    overflow: hidden;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.month-more:focus-visible {
+    outline: 2px solid var(--sun);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .month-more:hover {
+        color: var(--text);
+        background: var(--tint-strong);
+    }
+}
+
+@media (max-width: 860px) {
+    .month-event .event-time {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .month-day {
+        padding: 3px 1px;
+    }
+
+    .event.month-event {
+        padding: 0 2px 0 5px;
+        font-size: 0.6875rem;
+    }
+
+    .month-more {
+        padding: 0 2px;
+        font-size: 0.6875rem;
+    }
+}
+
+/* =========================================================
+   VUE ANNÉE
+   ========================================================= */
+
+.year-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px 28px;
+    align-content: start;
+    min-height: 0;
+    padding: 18px 22px;
+    overflow-y: auto;
+}
+
+.year-month-title {
+    margin: 0 0 4px;
+    padding-left: 6px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.year-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    justify-items: center;
+}
+
+.year-weekday {
+    padding: 2px 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--faint);
+}
+
+.year-day {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    padding: 0 0 5px;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    background: none;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.year-day.today {
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--sun);
+}
+
+/* Le point prend la couleur de l'agenda du premier rendez-vous du jour. */
+.year-day.has-event::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    background: var(--agenda-color);
+    border-radius: 50%;
+    translate: -50% 0;
+}
+
+.year-day.today.has-event::after {
+    box-shadow: 0 0 0 1px #ffffff;
+}
+
+.year-day:focus-visible {
+    outline: 2px solid var(--sun);
+    outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .year-day:not(.today):hover {
+        background: var(--tint-strong);
+    }
+}
+
 .calendar-hint {
     position: absolute;
     top: 52%;
@@ -1264,6 +1615,10 @@ body:has(> .home) {
         transform 440ms var(--spring),
         overlay 440ms allow-discrete,
         display 440ms allow-discrete;
+}
+
+.share-pop {
+    width: 360px;
 }
 
 .event-pop[data-side="left"] {
@@ -1541,6 +1896,61 @@ body:has(> .home) {
 
 .segmented:has(#kind-agenda:checked) .segmented-thumb {
     transform: translateX(100%);
+}
+
+/* Sélecteur Jour / Semaine / Mois / Année de l'en-tête. */
+.view-switch {
+    flex: none;
+    grid-template-columns: repeat(4, 72px);
+    margin-left: 6px;
+}
+
+.view-switch label {
+    height: 28px;
+    font-size: 0.8125rem;
+}
+
+.view-switch .segmented-thumb {
+    width: calc(25% - 2px);
+}
+
+.view-switch:has(#view-week:checked) .segmented-thumb {
+    transform: translateX(100%);
+}
+
+.view-switch:has(#view-month:checked) .segmented-thumb {
+    transform: translateX(200%);
+}
+
+.view-switch:has(#view-year:checked) .segmented-thumb {
+    transform: translateX(300%);
+}
+
+/* Sans la place pour tout sur une ligne, la navigation passe dessous. */
+@media (max-width: 1560px) {
+    .topbar {
+        flex-wrap: wrap;
+        row-gap: 10px;
+    }
+
+    .week-nav {
+        order: 3;
+        width: 100%;
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 600px) {
+    .week-nav {
+        flex-wrap: wrap;
+    }
+
+    .view-switch {
+        order: 1;
+        width: 100%;
+        margin-left: 0;
+        grid-template-columns: repeat(4, 1fr);
+    }
 }
 
 .sheet-fields {
@@ -2058,6 +2468,24 @@ body:has(> .home) {
     margin-top: 18px;
 }
 
+/* Événement récurrent : choix entre l'occurrence et toute la série. */
+.event-scope-label {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.event-scope .event-actions {
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.event-scope.danger #event-scope-one,
+.event-scope.danger #event-scope-all {
+    color: var(--danger);
+    background: var(--danger-bg);
+}
+
 .agenda-list li {
     display: flex;
     align-items: center;
@@ -2175,10 +2603,6 @@ body:has(> .home) {
     outline-offset: 2px;
 }
 
-
-.share-pop {
-    width: 360px;
-}
 
 .share-form {
     display: flex;
@@ -3070,4 +3494,215 @@ select.visually-hidden {
     .clock-panel:not(:popover-open) {
         transition: none;
     }
+}
+
+
+/* =========================================================
+   IMPORT : DESTINATION ET CHOIX DES ÉVÉNEMENTS
+   ========================================================= */
+
+.import-target {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 18px 0 0;
+    padding: 0;
+    border: none;
+}
+
+.import-target legend {
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.import-target label,
+.import-select-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.import-target input,
+.import-select-all input,
+.import-check-list input {
+    accent-color: var(--agenda-color);
+}
+
+.import-existing-field {
+    margin-top: 14px;
+}
+
+.import-existing-field[hidden],
+#import-new-fields[hidden] {
+    display: none;
+}
+
+.import-select-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 20px 0 8px;
+}
+
+.import-select-bar .settings-preview-count {
+    margin: 0;
+}
+
+.import-check-list li {
+    padding: 0;
+}
+
+.import-check-list label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 8px 2px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.import-check-list input {
+    flex: none;
+    margin: 2px 0 0;
+}
+
+.import-check-list .import-ev-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: inherit;
+    flex: 1;
+}
+
+.import-check-list .import-ev-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.import-check-list .import-ev-when {
+    color: var(--muted);
+}
+
+.import-check-list li:has(input:not(:checked)) .import-ev-text {
+    opacity: 0.5;
+}
+
+
+/* =========================================================
+   SÉLECTION MULTIPLE D'ÉVÉNEMENTS
+   ========================================================= */
+
+.event.selected {
+    z-index: 2;
+    box-shadow:
+        inset 3px 0 0 var(--agenda-color),
+        0 0 0 2px var(--agenda-color),
+        0 8px 20px color-mix(in srgb, var(--agenda-color) 35%, transparent);
+}
+
+.event.selected::after {
+    content: "✓";
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--agenda-color);
+    border-radius: 50%;
+}
+
+.selecting-events .event:not(.selected) {
+    opacity: 0.7;
+}
+
+.selection-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 32px);
+    padding: 8px 10px 8px 16px;
+    border-radius: 999px;
+    transform: translateX(-50%);
+}
+
+.selection-bar[hidden] {
+    display: none;
+}
+
+.selection-count {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.selection-target {
+    min-width: 160px;
+}
+
+.selection-bar .btn {
+    height: 36px;
+    margin: 0;
+    padding: 0 14px;
+    font-size: 0.85rem;
+}
+
+.selection-bar .btn.btn-round {
+    width: 36px;
+    padding: 0;
+}
+
+.selection-error {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+    .selection-bar {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        justify-content: center;
+        border-radius: 18px;
+        transform: none;
+    }
+}
+
+/* Affichage des jours fériés dans l'en-tête du calendrier */
+.week-day-holiday {
+    display: block;
+    max-width: 100%;
+    margin-top: 3px;
+    padding: 3px 5px;
+    border-radius: 6px;
+    background: rgba(245, 165, 36, 0.16);
+    color: var(--text);
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

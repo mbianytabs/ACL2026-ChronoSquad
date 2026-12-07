@@ -22,7 +22,7 @@
 
     <%- include('partials/brand', { href: '/agendas' }) %>
 
-    <!-- NAVIGATION SEMAINE -->
+    <!-- NAVIGATION ET CHOIX DE LA VUE -->
     <div class="week-nav">
 
         <button
@@ -50,6 +50,27 @@
         >
             ›
         </button>
+
+        <div
+            id="view-switch"
+            class="segmented view-switch"
+            role="radiogroup"
+            aria-label="Vue du calendrier"
+        >
+            <input id="view-day" type="radio" name="view" value="day">
+            <label for="view-day">Jour</label>
+
+            <input id="view-week" type="radio" name="view" value="week" checked>
+            <label for="view-week">Semaine</label>
+
+            <input id="view-month" type="radio" name="view" value="month">
+            <label for="view-month">Mois</label>
+
+            <input id="view-year" type="radio" name="view" value="year">
+            <label for="view-year">Année</label>
+
+            <span class="segmented-thumb" aria-hidden="true"></span>
+        </div>
 
         <h2
             id="week-label"
@@ -103,18 +124,78 @@
                 aria-controls="search-filters"
             >
                 Filtres
+                <span
+                    id="search-filter-count"
+                    class="search-filter-count"
+                    hidden
+                ></span>
             </button>
 
         </div>
 
 
-        <!-- FILTRES -->
+        <!-- CRITÈRES QUI AFFINENT LA RECHERCHE -->
 
         <div
             id="search-filters"
             class="search-filters"
+            role="group"
+            aria-labelledby="search-filters-title"
             hidden
         >
+
+            <div class="search-filters-head">
+                <h2 id="search-filters-title">
+                    Affiner les résultats
+                </h2>
+                <p class="search-filters-hint">
+                    Ces critères s'ajoutent au texte recherché. Tous sont facultatifs.
+                </p>
+            </div>
+
+
+            <!-- PÉRIODE -->
+            <fieldset class="search-period">
+
+                <legend>
+                    Période
+                </legend>
+
+                <div class="search-period-row">
+
+                    <div class="field">
+                        <label for="search-start-date">
+                            Du
+                        </label>
+                        <input
+                            id="search-start-date"
+                            type="date"
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="search-end-date">
+                            Au
+                        </label>
+                        <input
+                            id="search-end-date"
+                            type="date"
+                        >
+                    </div>
+
+                </div>
+
+                <p
+                    id="search-period-error"
+                    class="error"
+                    role="alert"
+                    hidden
+                >
+                    La date de début doit précéder la date de fin.
+                </p>
+
+            </fieldset>
+
 
             <!-- TITRE -->
             <div class="field">
@@ -128,21 +209,6 @@
                     type="text"
                     placeholder="Ex. Réunion"
                     autocomplete="off"
-                >
-
-            </div>
-
-
-            <!-- DATE -->
-            <div class="field">
-
-                <label for="search-date">
-                    Date
-                </label>
-
-                <input
-                    id="search-date"
-                    type="date"
                 >
 
             </div>
@@ -190,7 +256,7 @@
                     type="button"
                     class="btn btn-glass"
                 >
-                    Réinitialiser
+                    Réinitialiser les critères
                 </button>
 
                 <button
@@ -198,7 +264,7 @@
                     type="button"
                     class="btn btn-primary"
                 >
-                    Rechercher
+                    Appliquer
                 </button>
 
             </div>
@@ -262,7 +328,7 @@
 </header>
 
 
-<main class="home">
+<main class="home" data-calendar-state="loading">
 
     <!-- ========================= -->
     <!-- SIDEBAR                   -->
@@ -357,32 +423,29 @@
 
             <!-- LISTE DES AGENDAS -->
 
-            <section class="agenda-section">
-
-                <h2 class="section-title">
-                    Mes agendas
-                </h2>
-
-                <div class="agenda-list-wrap">
-
+            <div class="agenda-groups">
+                <section class="agenda-section">
+                    <h2 id="own-agendas-title" class="section-title">Mes agendas</h2>
                     <ul
-                        id="agenda-list"
+                        id="own-agenda-list"
                         class="agenda-list"
-                        aria-label="Agendas affichés"
+                        role="list"
+                        aria-labelledby="own-agendas-title"
                     ></ul>
+                    <p id="empty-own-agendas" class="hint" hidden>Aucun agenda personnel.</p>
+                </section>
 
-                </div>
-
-                <p
-                    id="empty"
-                    class="hint"
-                    hidden
-                >
-                    Aucun agenda pour l'instant.
-                    Appuyez sur Créer pour en ajouter un.
-                </p>
-
-            </section>
+                <section class="agenda-section">
+                    <h2 id="shared-agendas-title" class="section-title">Agendas partagés</h2>
+                    <ul
+                        id="shared-agenda-list"
+                        class="agenda-list"
+                        role="list"
+                        aria-labelledby="shared-agendas-title"
+                    ></ul>
+                    <p id="empty-shared-agendas" class="hint" hidden>Aucun agenda partagé.</p>
+                </section>
+            </div>
 
         </div>
 
@@ -394,9 +457,12 @@
     <!-- ========================= -->
 
     <section
+        id="calendar"
         class="calendar glass"
         aria-label="Semaine"
     >
+
+        <p class="calendar-hint calendar-loading" role="status">Chargement du calendrier…</p>
 
         <p
             id="calendar-hint"
@@ -440,6 +506,32 @@
             </div>
 
         </div>
+
+
+        <!-- VUE MOIS -->
+
+        <div
+            id="month-body"
+            class="month-body"
+            hidden
+        >
+            <div class="month-weekdays" aria-hidden="true">
+                <% for (const name of ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']) { %>
+                    <span><%= name %></span>
+                <% } %>
+            </div>
+
+            <div id="month-grid" class="month-grid"></div>
+        </div>
+
+
+        <!-- VUE ANNÉE -->
+
+        <div
+            id="year-body"
+            class="year-body"
+            hidden
+        ></div>
 
     </section>
 
@@ -1131,7 +1223,24 @@
         ></p>
 
 
-        <div class="event-actions">
+        <!-- CHOIX POUR UN ÉVÉNEMENT RÉCURRENT : cette occurrence ou toute la série -->
+        <div
+            id="event-scope"
+            class="event-scope"
+            role="group"
+            aria-labelledby="event-scope-label"
+            hidden
+        >
+            <p id="event-scope-label" class="event-scope-label"></p>
+            <div class="event-actions">
+                <button id="event-scope-cancel" type="button" class="btn btn-glass">Annuler</button>
+                <button id="event-scope-all" type="button" class="btn btn-glass">Toute la série</button>
+                <button id="event-scope-one" type="button" class="btn btn-glass">Cette occurrence</button>
+            </div>
+        </div>
+
+
+        <div id="event-main-actions" class="event-actions">
 
             <button
                 id="event-delete"
@@ -1139,6 +1248,16 @@
                 class="btn btn-danger"
             >
                 Supprimer
+            </button>
+
+
+            <button
+                id="event-select"
+                type="button"
+                class="btn btn-glass"
+                title="Sélectionner plusieurs événements (ou Ctrl/⌘ + clic)"
+            >
+                Sélectionner
             </button>
 
 
@@ -1297,7 +1416,7 @@
             <span class="settings-section-icon" aria-hidden="true">↑</span>
             <div>
                 <h2 id="import-title">Importer un agenda</h2>
-                <p>Un fichier .ics crée un nouvel agenda, sans remplacer vos données.</p>
+                <p>Ajoutez les événements d’un fichier .ics à un nouvel agenda ou à un agenda existant.</p>
             </div>
             <button id="import-close" type="button" class="btn btn-glass btn-round btn-small" aria-label="Fermer">×</button>
         </div>
@@ -1309,7 +1428,18 @@
         <p id="import-file-help" class="hint">Format .ics · 1 Mo maximum. Les événements sont vérifiés avant l’import.</p>
 
         <div id="import-preview" hidden>
-            <div class="settings-import-fields">
+            <fieldset class="import-target">
+                <legend>Importer dans</legend>
+                <label>
+                    <input type="radio" name="import-target" value="new" checked>
+                    Un nouvel agenda
+                </label>
+                <label>
+                    <input id="import-target-existing" type="radio" name="import-target" value="existing">
+                    Un agenda existant
+                </label>
+            </fieldset>
+            <div id="import-new-fields" class="settings-import-fields">
                 <div>
                     <label for="import-name">Nom de l’agenda</label>
                     <input id="import-name" type="text" maxlength="200" autocomplete="off" required>
@@ -1319,8 +1449,18 @@
                     <input id="import-color" type="color" value="#3b82f6">
                 </div>
             </div>
-            <p id="import-count" class="settings-preview-count"></p>
-            <ul id="import-list" class="settings-preview-list" aria-labelledby="import-count"></ul>
+            <div id="import-existing-field" class="import-existing-field" hidden>
+                <label for="import-agenda">Agenda</label>
+                <select id="import-agenda"></select>
+            </div>
+            <div class="import-select-bar">
+                <p id="import-count" class="settings-preview-count"></p>
+                <label class="import-select-all">
+                    <input id="import-select-all" type="checkbox" checked>
+                    Tout sélectionner
+                </label>
+            </div>
+            <ul id="import-list" class="settings-preview-list import-check-list" aria-labelledby="import-count"></ul>
 
             <ul
                 id="import-warnings"
@@ -1364,8 +1504,28 @@
         <button id="agenda-menu-edit" type="button">Modifier l’agenda</button>
         <button id="agenda-menu-share" type="button">Partager l’agenda</button>
         <button id="agenda-menu-export" type="button">Exporter en .ics</button>
+        <button id="agenda-menu-import" type="button">Importer des événements (.ics)</button>
     </div>
 </dialog>
+
+<!-- BARRE DE SÉLECTION MULTIPLE D'ÉVÉNEMENTS -->
+<div
+    id="selection-bar"
+    class="selection-bar glass"
+    role="region"
+    aria-label="Événements sélectionnés"
+    hidden
+>
+    <span id="selection-count" class="selection-count" aria-live="polite"></span>
+    <div class="selection-target">
+        <label for="selection-agenda" class="visually-hidden">Agenda de destination</label>
+        <select id="selection-agenda"></select>
+    </div>
+    <button id="selection-move" type="button" class="btn btn-glass">Déplacer</button>
+    <button id="selection-copy" type="button" class="btn btn-glass">Dupliquer</button>
+    <button id="selection-clear" type="button" class="btn btn-glass btn-round" aria-label="Annuler la sélection" title="Annuler la sélection (Échap)">×</button>
+    <p id="selection-error" class="error selection-error" role="alert" hidden></p>
+</div>
 
 <%- include('partials/scripts', { script: 'agendas.js' }) %>
 
