@@ -66,4 +66,4 @@ docs/sprintN/     backlog, conception et review de chaque sprint
 ## Équipe
 
 - **Front-end :** Manuel, Kaoutar
-- **Back-end :** Giovana, Navec, Farid (aussi Scrum Master)
+- **Back-end :** Giovana, Navec, Farid
